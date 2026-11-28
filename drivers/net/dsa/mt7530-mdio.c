@@ -123,8 +123,8 @@ mt7531_create_sgmii(struct mt7530_priv *priv)
 		pcs = mtk_pcs_lynxi_create(priv->dev, regmap,
 					   MT7531_PHYA_CTRL_SIGNAL3,
 					   MTK_SGMII_FLAG_PN_SWAP_TX);
-		if (!pcs) {
-			ret = -ENXIO;
+		if (IS_ERR(pcs)) {
+			ret = PTR_ERR(pcs);
 			break;
 		}
 		priv->ports[5 + i].sgmii_pcs = pcs;

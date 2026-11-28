@@ -2900,7 +2900,12 @@ static int mtk_rx_alloc(struct mtk_eth *eth, int ring_no, int rx_flag)
 	if (!ring->data)
 		return -ENOMEM;
 
-	if (mtk_page_pool_enabled(eth) && rcu_access_pointer(eth->prog))  {
+	/* HW LRO and RSS rings are not page_pool aware, so on SoCs using
+	 * them only create a page_pool when an XDP program requires it.
+	 */
+	if (mtk_page_pool_enabled(eth) &&
+	    ((!eth->hwlro && !MTK_HAS_CAPS(eth->soc->caps, MTK_RSS)) ||
+	     rcu_access_pointer(eth->prog))) {
 		struct page_pool *pp;
 
 		pp = mtk_create_page_pool(eth, &ring->xdp_q, ring_no,
@@ -3815,7 +3820,11 @@ static void mtk_poll_controller(struct net_device *dev)
 
 	mtk_tx_irq_disable(eth, MTK_TX_DONE_INT);
 	mtk_rx_irq_disable(eth, MTK_RX_DONE_INT(0));
-	mtk_handle_irq_rx(eth->irq_fe[MTK_FE_IRQ_RX], &eth->rx_napi[0]);
+	/* Schedule NAPI directly: mtk_handle_irq_rx() bails out when the
+	 * interrupt is masked or no RX done status is pending.
+	 */
+	if (napi_schedule_prep(&eth->rx_napi[0].napi))
+		__napi_schedule(&eth->rx_napi[0].napi);
 	mtk_tx_irq_enable(eth, MTK_TX_DONE_INT);
 	mtk_rx_irq_enable(eth, MTK_RX_DONE_INT(0));
 }
@@ -5902,10 +5911,14 @@ no_pcs:
 
 	mac->phylink = phylink;
 
+	/* MTK_RX_ETH_HLEN reserves room for two VLAN tags when sizing RX
+	 * buffers; the maximum MTU is still bound by the untagged frame
+	 * length the MAC accepts, as in upstream.
+	 */
 	if (MTK_HAS_CAPS(eth->soc->caps, MTK_SOC_MT7628))
-		eth->netdev[id]->max_mtu = MTK_MAX_RX_LENGTH - MTK_RX_ETH_HLEN;
+		eth->netdev[id]->max_mtu = MTK_MAX_RX_LENGTH - ETH_HLEN - ETH_FCS_LEN;
 	else
-		eth->netdev[id]->max_mtu = MTK_MAX_RX_LENGTH_2K - MTK_RX_ETH_HLEN;
+		eth->netdev[id]->max_mtu = MTK_MAX_RX_LENGTH_2K - ETH_HLEN - ETH_FCS_LEN;
 
 	if (MTK_HAS_CAPS(eth->soc->caps, MTK_QDMA)) {
 		mac->device_notifier.notifier_call = mtk_device_event;
@@ -5986,6 +5999,12 @@ static int mtk_sgmii_init(struct mtk_eth *eth)
 		eth->sgmii_pcs[i] = mtk_pcs_lynxi_create(eth->dev, regmap,
 							 eth->soc->ana_rgc3,
 							 flags);
+		if (IS_ERR(eth->sgmii_pcs[i])) {
+			int err = PTR_ERR(eth->sgmii_pcs[i]);
+
+			eth->sgmii_pcs[i] = NULL;
+			return err;
+		}
 	}
 
 	return 0;

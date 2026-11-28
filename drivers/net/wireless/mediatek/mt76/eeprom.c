@@ -157,11 +157,12 @@ mt76_get_eeprom_file(struct mt76_dev *dev, int len)
     if (ret < 0 || ret >= sizeof(fw_name))
         return -EINVAL;
 
-    dev_info(dev->dev, "Requesting EEPROM: %s\n", fw_name);
-
-    ret = request_firmware(&fw, fw_name, dev->dev);
+    /* The file is optional: look it up directly and never fall back to
+     * the user-mode helper, which would stall probe until its timeout.
+     */
+    ret = request_firmware_direct(&fw, fw_name, dev->dev);
     if (ret) {
-        dev_err(dev->dev, "Failed to load EEPROM %s: %d\n", fw_name, ret);
+        dev_dbg(dev->dev, "No EEPROM file %s: %d\n", fw_name, ret);
         return ret;
     }
 
@@ -479,9 +480,10 @@ mt76_eeprom_init(struct mt76_dev *dev, int len)
 	if (!dev->eeprom.data)
 		return -ENOMEM;
 
+	/* Callers treat a non-zero return as "EEPROM data present" */
 	ret = mt76_get_eeprom_file(dev, len);
 	if (!ret)
-		return 0;
+		return 1;
 
 	return !mt76_get_of_eeprom(dev, dev->eeprom.data, len);
 }
