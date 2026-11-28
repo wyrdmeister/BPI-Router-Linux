@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * Bananapi BPI-R3 with a DS3231 RTC on i2c0 (gatekeeper variant).
+ */
+
+/dts-v1/;
+#include "mt7986a-bananapi-bpi-r3.dts"
+
+&i2c0 {
+	rtc@68 {
+		compatible = "maxim,ds3231";
+		reg = <0x68>;
+	};
+};

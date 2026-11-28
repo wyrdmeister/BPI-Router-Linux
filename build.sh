@@ -57,8 +57,10 @@ case $board in
 		baseboard="bpi-r3"
 		ARCH=arm64
 		CONFIGPATH=arch/$ARCH/configs
-		DEFCONFIG=$CONFIGPATH/mt7986a_bpi-r3_defconfig
-		DTS=arch/arm64/boot/dts/mediatek/mt7986a-bananapi-bpi-r3.dts
+		#DEFCONFIG=$CONFIGPATH/mt7986a_bpi-r3_defconfig
+		DEFCONFIG=$CONFIGPATH/mt7986a_bpi-r3_gatekeeper_defconfig
+		DTS=arch/arm64/boot/dts/mediatek/mt7986a-bananapi-bpi-r3-rtc.dts
+		#DTS=arch/arm64/boot/dts/mediatek/mt7986a-bananapi-bpi-r3.dts
 		#DTS=arch/arm64/boot/dts/mediatek/mt7986a-bananapi-bpi-r3-sd.dts
 		DTSI=arch/arm64/boot/dts/mediatek/mt7986a.dtsi
 		if [[ "$board" == "bpi-r3mini" ]];then

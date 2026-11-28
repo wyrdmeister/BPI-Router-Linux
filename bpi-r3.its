@@ -20,7 +20,7 @@
 		};
 		fdt-base {
 			description = "Flattened Device Tree blob";
-			data = /incbin/("./arch/arm64/boot/dts/mediatek/mt7986a-bananapi-bpi-r3.dtb");
+			data = /incbin/("./arch/arm64/boot/dts/mediatek/mt7986a-bananapi-bpi-r3-rtc.dtb");
 			type = "flat_dt";
 			arch = "arm64";
 			load = <0x47000000>;
