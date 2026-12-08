@@ -182,3 +182,13 @@ sphinx_*/
 
 # Rust analyzer configuration
 /rust-project.json
+
+#
+# build.sh outputs and saved kernel configs
+#
+/*.itb
+/*.its.tmp
+/uImage
+/uImage_nodt
+/build.log
+/config-*.txt
